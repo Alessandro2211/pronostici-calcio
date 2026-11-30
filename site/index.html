@@ -68,7 +68,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .emblem{position:relative;flex:none;display:block;width:44px;height:30px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.18);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer}
 .emblem svg{display:block;width:100%;height:100%}
 .emblem.hold{overflow:visible}
-.emblem.hold::after{content:'';position:absolute;inset:-6px;border-radius:12px;border:3px solid var(--accent);animation:holdring .4s linear .5s both;pointer-events:none}
+.emblem.hold::after{content:'';position:absolute;inset:-6px;border-radius:12px;border:3px solid var(--accent);animation:none;opacity:0;pointer-events:none}
 @keyframes holdring{from{transform:scale(.6);opacity:.15}to{transform:scale(1);opacity:1}}
 
 /* pannello */
@@ -1154,12 +1154,12 @@ var hold={t:null,el:null,x:0,y:0,suppress:false};
 function cancelHold(){if(hold.t){clearTimeout(hold.t);hold.t=null;} if(hold.el){hold.el.classList.remove('hold');hold.el=null;}}
 document.addEventListener('pointerdown',function(e){
   var em=e.target.closest('.emblem[data-lg]'); if(!em) return;
-  cancelHold(); hold.el=em; hold.x=e.clientX; hold.y=e.clientY; em.classList.add('hold');
+  cancelHold(); hold.el=em; hold.x=e.clientX; hold.y=e.clientY;
   hold.t=setTimeout(function(){
     var id=em.getAttribute('data-lg'); if(id==='coppe'){ var cc=cur(); id=cc&&cc.uefa?cc.id:'champions'; } hold.t=null; cancelHold();
     hold.suppress=true; setTimeout(function(){hold.suppress=false;},800);
     openSlip(id);
-  },900);
+  },700);
 });
 /* blocca la pagina sotto quando un pop-up è aperto */
 (function(){
@@ -1188,7 +1188,7 @@ document.addEventListener('click',function(e){
   if(e.target.id==='slip'||e.target.closest('[data-close]')){closeSlip();return;}
   var sb=e.target.closest('[data-slip]'); if(sb){openSlip(sb.getAttribute('data-slip'));return;}
   var tile=e.target.closest('.tile'); var tab=e.target.closest('.tab');
-  if(tile){ var tid=tile.getAttribute('data-id'); if(tid==='coppe'){ var cl=LEAGUES.filter(function(l){return l.id===state.league&&l.uefa})[0]; tid=cl?cl.id:'champions'; } state.league=tid; state.tab='partite'; render(); try{history.replaceState(null,'','#'+state.league)}catch(_){} }
+  if(tile){ var tid=tile.getAttribute('data-id'); if(tid==='coppe'){ var cl=LEAGUES.filter(function(l){return l.id===state.league&&l.uefa})[0]; tid=cl?cl.id:'champions'; } state.league=tid; state.tab='partite'; Array.prototype.forEach.call(document.querySelectorAll('.tile[data-id]'),function(t){t.setAttribute('aria-pressed',String(t.getAttribute('data-id')===tid));}); requestAnimationFrame(function(){setTimeout(render,0);}); try{history.replaceState(null,'','#'+state.league)}catch(_){} }
   else if(e.target.closest('[data-cup]')){ state.league=e.target.closest('[data-cup]').getAttribute('data-cup'); state.tab='partite'; render(); try{history.replaceState(null,'','#'+state.league)}catch(_){} }
   else if(tab){ state.tab=tab.getAttribute('data-tab'); renderPanel(); }
   else if(e.target.closest('[data-gr]')){ state.gr=e.target.closest('[data-gr]').getAttribute('data-gr'); renderPanel(); }
