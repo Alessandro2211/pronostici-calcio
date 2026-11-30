@@ -68,7 +68,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .emblem{position:relative;flex:none;display:block;width:44px;height:30px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.18);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer}
 .emblem svg{display:block;width:100%;height:100%}
 .emblem.hold{overflow:visible}
-.emblem.hold::after{content:'';position:absolute;inset:-6px;border-radius:12px;border:3px solid var(--accent);animation:holdring 3s linear forwards;pointer-events:none}
+.emblem.hold::after{content:'';position:absolute;inset:-6px;border-radius:12px;border:3px solid var(--accent);animation:holdring .55s linear .25s both;pointer-events:none}
 @keyframes holdring{from{transform:scale(.6);opacity:.15}to{transform:scale(1);opacity:1}}
 
 /* pannello */
@@ -187,6 +187,8 @@ footer{font-size:.8rem;color:var(--muted);max-width:80ch}
 
 /* schedina */
 .overlay[hidden]{display:none}
+html.nolock{overflow:hidden}
+.overlay{overscroll-behavior:contain}
 .overlay{position:fixed;inset:0;background:rgba(3,12,15,.68);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto;z-index:20}
 .slipbox{background:var(--surface);color:var(--ink);border-radius:20px;border-top:5px dashed var(--accent);max-width:680px;width:100%;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .slipbox h3{font-size:1.9rem;line-height:1}
@@ -1157,8 +1159,20 @@ document.addEventListener('pointerdown',function(e){
     var id=em.getAttribute('data-lg'); if(id==='coppe'){ var cc=cur(); id=cc&&cc.uefa?cc.id:'champions'; } hold.t=null; cancelHold();
     hold.suppress=true; setTimeout(function(){hold.suppress=false;},800);
     openSlip(id);
-  },3000);
+  },800);
 });
+/* blocca la pagina sotto quando un pop-up è aperto */
+(function(){
+  var ov=document.querySelectorAll('.overlay'), sy=0, locked=false;
+  function sync(){
+    var any=false; for(var i=0;i<ov.length;i++) if(!ov[i].hidden) any=true;
+    var de=document.documentElement;
+    if(any&&!locked){ sy=window.pageYOffset||0; locked=true; de.classList.add('nolock'); document.body.style.position='fixed'; document.body.style.top=(-sy)+'px'; document.body.style.left='0'; document.body.style.right='0'; }
+    else if(!any&&locked){ locked=false; de.classList.remove('nolock'); document.body.style.position=''; document.body.style.top=''; document.body.style.left=''; document.body.style.right=''; window.scrollTo(0,sy); }
+  }
+  var mo=new MutationObserver(sync);
+  for(var i=0;i<ov.length;i++) mo.observe(ov[i],{attributes:true,attributeFilter:['hidden']});
+})();
 document.addEventListener('pointermove',function(e){if(hold.t&&Math.abs(e.clientX-hold.x)+Math.abs(e.clientY-hold.y)>14) cancelHold();});
 ['pointerup','pointercancel','dragstart'].forEach(function(n){document.addEventListener(n,cancelHold);});
 document.addEventListener('scroll',cancelHold,true);
