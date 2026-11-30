@@ -381,6 +381,24 @@ footer{padding-inline:6px}
 .cartbar button b{font-family:var(--f-display);font-size:1.05rem}
 .cartbar .go{background:rgba(255,255,255,.22);border-radius:999px;padding:4px 12px;font-weight:800}
 body.hascart{padding-bottom:110px}
+[hidden]{display:none!important}
+
+/* loghi dei campionati al posto delle bandiere */
+.emblem:has(svg){width:58px;height:58px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgba(16,20,42,.08),0 6px 14px -8px rgba(16,20,42,.3);padding:8px;display:grid;place-items:center}
+.emblem svg{width:100%;height:auto;aspect-ratio:3/2;border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.tiles.grid .tile .emblem:has(svg){width:60px;height:60px}
+.ptitle .emblem:has(svg){width:68px;height:68px;border-radius:22px}
+.emblem:has(.lg),.emblem:has(.lgpair){width:58px;height:58px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgba(16,20,42,.08),0 6px 14px -8px rgba(16,20,42,.3);padding:8px;display:grid;place-items:center}
+.emblem .lg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+.emblem .lgpair{position:absolute;inset:10px 6px;display:flex;gap:2px;align-items:center}
+.emblem .lgpair .lg{position:static;flex:1;min-width:0;width:auto;height:100%;object-fit:contain}
+.tiles.grid .tile .emblem:has(.lg),.tiles.grid .tile .emblem:has(.lgpair){width:60px;height:60px;border-radius:20px}
+.ptitle .emblem:has(.lg),.ptitle .emblem:has(.lgpair){width:68px;height:68px;border-radius:22px}
+.lnflag:has(.lg),.lnflag:has(.lgpair){width:30px;height:30px;border-radius:10px;background:#fff;padding:4px;display:grid;place-items:center}
+.lnflag:has(.lg),.lnflag:has(.lgpair){position:relative}
+.lnflag .lg{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
+.lnrow{grid-template-columns:30px minmax(0,1fr) auto minmax(0,1fr) auto}
+@media (max-width:560px){.lnrow{grid-template-columns:30px minmax(0,1fr) auto minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -786,7 +804,14 @@ var FLAGS={
  mix:'<rect width="30" height="20" fill="#009246"/><rect x="4.3" width="4.3" height="20" fill="#fff"/><rect x="8.6" width="4.3" height="20" fill="#CE1124"/><rect x="12.9" width="4.3" height="20" fill="#FFCE00"/><rect x="17.2" width="4.3" height="20" fill="#0055A4"/><rect x="21.5" width="4.3" height="20" fill="#AE1C28"/><rect x="25.8" width="4.2" height="20" fill="#006600"/>',
  primeira:'<rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="3.6" fill="#FFE000"/><circle cx="12" cy="10" r="2" fill="#FF0000"/><circle cx="12" cy="10" r="1" fill="#fff"/>'
 };
-function flag(id){return '<svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">'+(FLAGS[id]||'')+'</svg>';}
+var LOGOS={'serie-a':1,premier:1,liga:1,ligue1:1,eredivisie:1,primeira:1,champions:1,europa:1};
+function logoImg(id){return '<img class="lg" src="img/logo-'+id+'.png" alt="" draggable="false" decoding="async">';}
+function flag(id){
+  if(LOGOS[id]) return logoImg(id);
+  if(id==='coppe') return '<span class="lgpair">'+logoImg('champions')+logoImg('europa')+'</span>';
+  return flagSVG(id);
+}
+function flagSVG(id){return '<svg viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">'+(FLAGS[id]||'')+'</svg>';}
 /* ---------- IMPOSTAZIONI ---------- */
 var prefs={theme:'auto',view:'grid'};
 try{var sp=JSON.parse(localStorage.getItem('pronostici.prefs')||'{}'); if(sp.theme==='light'||sp.theme==='dark') prefs.theme=sp.theme; if(sp.view==='pills'||sp.view==='list') prefs.view='pills';}catch(_){}
