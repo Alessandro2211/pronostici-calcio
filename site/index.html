@@ -363,6 +363,18 @@ footer{padding-inline:6px}
 .paybar .playsum div{background:none;padding:0;text-align:left}
 .paybar .playsum span{color:#9fb0bb}.paybar .playsum b{color:#fff}.paybar .playsum b.winv{color:#ff8a00}
 @media (max-width:420px){.paybar .playsum{grid-template-columns:1fr}}
+
+/* tutte le partite */
+.allm{background:var(--surface);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.allm .mh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.allm .mh small{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.allm .mkrow .mkchip{padding:6px 2px}
+.allg{display:flex;flex-direction:column;gap:8px}
+.allg>h5{margin:8px 0 0;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.chiprow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chiprow .rbtn{flex:none;white-space:nowrap}
+.allfoot{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#14202a;color:#fff;border-radius:20px;padding:12px 14px}
+.allfoot .bigbtn{padding:10px 18px;font-size:.92rem}
 /* simulatore per partita e multipla */
 .simm{border-top:1px solid var(--line);padding-top:12px}
 .simm summary{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
@@ -409,7 +421,7 @@ body.hascart{padding-bottom:110px}
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><h1>Pronostici Calcio Europa</h1><div class="hbtns"><button class="gear" id="simbtn" type="button" aria-label="Le mie schedine" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14.5 5.5v13" stroke-dasharray="2 2.4"/></svg><span class="badge" id="simbadge" hidden>0</span></button><button class="gear" id="gear" type="button" aria-label="Impostazioni" aria-haspopup="dialog"></button></div></header>
+  <header class="top"><h1>Pronostici Calcio Europa</h1><div class="hbtns"><button class="gear" id="allbtn" type="button" aria-label="Tutte le partite" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="gear" id="simbtn" type="button" aria-label="Le mie schedine" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14.5 5.5v13" stroke-dasharray="2 2.4"/></svg><span class="badge" id="simbadge" hidden>0</span></button><button class="gear" id="gear" type="button" aria-label="Impostazioni" aria-haspopup="dialog"></button></div></header>
   <section class="livenow" id="livenow" hidden aria-live="polite"></section>
   <nav class="tiles" id="tiles" aria-label="Campionati"></nav>
   <div class="cartbar" id="cartbar" hidden><button type="button" id="cartOpen"></button></div>
@@ -419,6 +431,7 @@ body.hascart{padding-bottom:110px}
 
 <div class="overlay" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="slipbox plain" id="setbox"></div></div>
 <div class="overlay" id="cart" hidden role="dialog" aria-modal="true" aria-labelledby="cartTitle"><div class="slipbox plain" id="cartbox"></div></div>
+<div class="overlay" id="all" hidden role="dialog" aria-modal="true" aria-labelledby="allTitle"><div class="slipbox plain" id="allbox"></div></div>
 <div class="overlay" id="sim" hidden role="dialog" aria-modal="true" aria-labelledby="simTitle"><div class="slipbox plain" id="simbox"></div></div>
 <div class="overlay" id="slip" hidden role="dialog" aria-modal="true" aria-labelledby="slipTitle"><div class="slipbox" id="slipbox"></div></div>
 <script src="names.js"></script>
@@ -1177,7 +1190,7 @@ document.addEventListener('pointermove',function(e){if(hold.t&&Math.abs(e.client
 ['pointerup','pointercancel','dragstart'].forEach(function(n){document.addEventListener(n,cancelHold);});
 document.addEventListener('scroll',cancelHold,true);
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.emblem')) e.preventDefault();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSlip();closeSettings();closeSim();closeCart();}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSlip();closeSettings();closeSim();closeCart();closeAll();}});
 document.addEventListener('click',function(e){
   if(e.target.closest('#gear')){openSettings();return;}
   var o=e.target.closest('[data-pref]'); if(o){setPref(o.getAttribute('data-pref'),o.getAttribute('data-val'));return;}
@@ -1442,7 +1455,7 @@ function updateCartBar(){
 }
 function cartHeader(){ return '<div class="shead"><div><span class="kicker">Simulazione</span><h3 id="cartTitle">Multipla</h3></div><button class="rbtn" id="cartClose" type="button" data-close-cart="1">Chiudi</button></div>'; }
 function openCart(){
-  closeSlip(); closeSim(); PLAY.src='cart'; PLAY.opened='cart';
+  closeSlip(); closeSim(); closeAll(); PLAY.src='cart'; PLAY.opened='cart';
   $('cartbox').innerHTML=cartHeader()+'<div id="playbox">'+playHTML()+'</div>'; $('cart').hidden=false; updateSummary();
   var c=$('cartClose'); if(c) c.focus();
 }
@@ -1475,7 +1488,7 @@ function simHTML(){
    +(SIM.tickets.length?'<div class="tkl">'+SIM.tickets.map(ticketHTML).join('')+'</div>':'<div class="empty">Non hai ancora giocato nessuna schedina. Apri «Simula» in una partita, oppure «Schedina» di un campionato.</div>')
    +'<div class="simact">'+(SIM.tickets.length?'<button class="rbtn" type="button" data-simreset="1">Ricomincia da capo</button>':'')+'</div>';
 }
-function openSim(){ closeCart(); settleSim(); $('simbox').innerHTML=simHTML(); $('sim').hidden=false; var c=$('simClose'); if(c) c.focus(); }
+function openSim(){ closeCart(); closeAll(); settleSim(); $('simbox').innerHTML=simHTML(); $('sim').hidden=false; var c=$('simClose'); if(c) c.focus(); }
 function closeSim(){ if($('sim').hidden) return; $('sim').hidden=true; var g=$('simbtn'); if(g) g.focus(); }
 function updateSimBadge(){
   var n=SIM.tickets.filter(function(t){return t.st==='open';}).length, b=$('simbadge'); if(!b) return;
@@ -1485,12 +1498,81 @@ function afterData(){
   settleSim();
   updateSimBadge(); updateCartBar();
   if(!$('sim').hidden) $('simbox').innerHTML=simHTML();
-  renderSlip(); renderCart();
+  renderSlip(); renderCart(); renderAll();
+}
+
+/* tutte le partite: per giorno o per campionato */
+var ALL={mode:'day',day:null,lg:'serie-a'};
+function allList(){
+  var out=[]; LEAGUES.forEach(function(L){ (L.matches||[]).forEach(function(m){ if(!m[4]) out.push({L:L,m:m}); }); });
+  return out;
+}
+function allMatchHTML(L,m){
+  var enc=encodeURIComponent(L.id+'|'+m[2]+'|'+m[3]+'|'+m[0]);
+  var cur=CART.filter(function(c){return c.lg===L.id&&c.h===m[2]&&c.a===m[3]&&c.d===m[0];})[0];
+  function chip(k,txt){ var mo=marketOdds(L,m,k,BOOK), on=!!cur&&cur.pick===k;
+    return '<button type="button" class="mkchip'+(on?' on':'')+'" data-pick="'+k+'" data-sk="'+enc+'" aria-pressed="'+on+'"><span>'+txt+'</span><b>'+qfmt(mo.q)+(mo.s==='m'?'*':'')+'</b></button>'; }
+  function row(l){ return '<div class="mkrow">'+l.map(function(x){return chip(x[0],x[1]);}).join('')+'</div>'; }
+  return '<div class="allm"><div class="mh"><span><b>'+m[2]+'</b> – <b>'+m[3]+'</b></span><small>'+(L.name)+' · '+slipWhen([m[0],m[1],null,null,null])+'</small></div>'
+    +row([['1','1'],['X','X'],['2','2']])+row([['1X','1X'],['12','12'],['X2','X2']])
+    +row([['U2.5','Under 2,5'],['O2.5','Over 2,5'],['NG','NG'],['GG','GG']])+'</div>';
+}
+function allVisible(){
+  var l=allList();
+  if(ALL.mode==='day') return l.filter(function(x){return x.m[0]===ALL.day;});
+  return l.filter(function(x){return x.L.id===ALL.lg;});
+}
+function allHTML(){
+  var list=allList(), days=[]; list.forEach(function(x){ if(x.m[0]!=='W'&&days.indexOf(x.m[0])<0) days.push(x.m[0]); }); days.sort();
+  if(ALL.mode==='day'&&(!ALL.day||days.indexOf(ALL.day)<0)) ALL.day=days[0]||null;
+  var sel=ALL.mode==='day'
+    ?days.map(function(d){ return '<button class="rbtn" type="button" aria-pressed="'+(ALL.day===d)+'" data-allday="'+d+'">'+new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})+'</button>'; }).join('')
+    :LEAGUES.map(function(L){ return '<button class="rbtn" type="button" aria-pressed="'+(ALL.lg===L.id)+'" data-alllg="'+L.id+'">'+L.name+'</button>'; }).join('');
+  var vis=allVisible().sort(function(a,b){ return (a.m[0]+(a.m[1]||''))<(b.m[0]+(b.m[1]||''))?-1:1; });
+  var body='', last=null;
+  vis.forEach(function(x){
+    var g=ALL.mode==='day'?x.L.name:slipWhen([x.m[0],null,null,null,null]);
+    if(g!==last){ body+='<h5>'+g+'</h5>'; last=g; }
+    body+=allMatchHTML(x.L,x.m);
+  });
+  if(ALL.mode==='day'){ var o={}; vis.sort(function(a,b){return a.L.name<b.L.name?-1:a.L.name>b.L.name?1:0;}); body=''; last=null; vis.forEach(function(x){ if(x.L.name!==last){ body+='<h5>'+x.L.name+'</h5>'; last=x.L.name; } body+=allMatchHTML(x.L,x.m); }); }
+  var n=vis.length, inC=vis.filter(function(x){return CART.some(function(c){return c.lg===x.L.id&&c.h===x.m[2]&&c.a===x.m[3]&&c.d===x.m[0];});}).length;
+  var tot=simLegs(cartEntries(),'s').filter(function(l){return !l.started;}), q=r2(tot.reduce(function(a,l){return a*l.odds;},1));
+  return '<div class="shead"><div><span class="kicker">Simulazione</span><h3 id="allTitle">Tutte le partite</h3></div><button class="rbtn" type="button" data-close-all="1">Chiudi</button></div>'
+   +'<div class="seg" role="radiogroup" aria-label="Raggruppa"><button type="button" role="radio" aria-checked="'+(ALL.mode==='day')+'" data-allmode="day">Per giorno</button><button type="button" role="radio" aria-checked="'+(ALL.mode==='league')+'" data-allmode="league">Per campionato</button></div>'
+   +'<div class="chiprow">'+sel+'</div>'
+   +'<div class="chiprow"><span class="tsub" style="align-self:center;white-space:nowrap">Compila tutte ('+n+'):</span><button class="rbtn" type="button" data-allfill="s">Segni</button><button class="rbtn" type="button" data-allfill="d">Doppie</button><button class="rbtn" type="button" data-allfill="o">Under/Over</button><button class="rbtn" type="button" data-allfill="x">Togli queste</button></div>'
+   +'<p class="tsub" style="margin:0">Tocca le quote per scegliere (una giocata per partita) oppure «Compila» con il pronostico del sito. '+inC+' su '+n+' di questa vista sono nella multipla. Si possono mescolare giorni e campionati diversi.</p>'
+   +'<div class="allg">'+(body||'<div class="empty">Nessuna partita da giocare qui.</div>')+'</div>'
+   +'<div class="allfoot"><span>Multipla · '+tot.length+(tot.length===1?' partita':' partite')+(tot.length?' · quota <b>'+qfmt(q)+'</b>':'')+'</span><button class="bigbtn" type="button" data-allcart="1"'+(tot.length?'':' disabled')+'>Importo e gioca</button></div>';
+}
+function renderAll(){
+  if($('all').hidden) return; var b=$('allbox'), y=$('all').scrollTop, ch=b.querySelector('.chiprow'), sx=ch?ch.scrollLeft:0;
+  b.innerHTML=allHTML(); $('all').scrollTop=y; var c2=b.querySelector('.chiprow'); if(c2) c2.scrollLeft=sx;
+}
+function openAll(){ closeSlip(); closeSim(); closeCart(); ALL.day=ALL.day||null; $('allbox').innerHTML=allHTML(); $('all').hidden=false; $('all').scrollTop=0; }
+function closeAll(){ if(!$('all')||$('all').hidden) return; $('all').hidden=true; $('allbox').innerHTML=''; }
+function allFill(kind){
+  allVisible().forEach(function(x){
+    var L=x.L,m=x.m,i=-1; CART.forEach(function(c,ix){ if(c.lg===L.id&&c.h===m[2]&&c.a===m[3]&&c.d===m[0]) i=ix; });
+    if(kind==='x'){ if(i>=0) CART.splice(i,1); return; }
+    var p=predict(L,m[2],m[3],m[0]), pick;
+    if(kind==='s') pick=p.sign; else if(kind==='d') pick=p.dbl; else{ var bo=bestOU(p); pick=(bo.ob?'O':'U')+bo.o.line.toFixed(1); }
+    if(i>=0) CART[i].pick=pick; else CART.push({lg:L.id,h:m[2],a:m[3],d:m[0],t:m[1]||'',pick:pick});
+  });
+  saveCart(); PLAY.msg='';
 }
 document.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.getAttribute&&d.hasAttribute('data-sk')&&d.tagName==='DETAILS') OPENSIM[decodeURIComponent(d.getAttribute('data-sk'))]=d.open; },true);
 document.addEventListener('click',function(e){
   var t=e.target;
-  var ch=t.closest('.mkchip'); if(ch){ toggleCart(ch.getAttribute('data-sk'),ch.getAttribute('data-pick')); renderPanel(); updateCartBar(); return; }
+  if(t.closest('#allbtn')){ openAll(); return; }
+  if(t.id==='all'||t.closest('[data-close-all]')){ closeAll(); return; }
+  var am=t.closest('[data-allmode]'); if(am){ ALL.mode=am.getAttribute('data-allmode'); renderAll(); return; }
+  var ad=t.closest('[data-allday]'); if(ad){ ALL.day=ad.getAttribute('data-allday'); renderAll(); return; }
+  var al=t.closest('[data-alllg]'); if(al){ ALL.lg=al.getAttribute('data-alllg'); renderAll(); return; }
+  var af=t.closest('[data-allfill]'); if(af){ allFill(af.getAttribute('data-allfill')); renderAll(); renderPanel(); updateCartBar(); return; }
+  if(t.closest('[data-allcart]')){ openCart(); return; }
+  var ch=t.closest('.mkchip'); if(ch){ toggleCart(ch.getAttribute('data-sk'),ch.getAttribute('data-pick')); renderPanel(); updateCartBar(); renderAll(); return; }
   if(t.closest('#cartOpen')){ openCart(); return; }
   if(t.id==='cart'||t.closest('[data-close-cart]')){ closeCart(); return; }
   var rm=t.closest('[data-cartrm]'); if(rm){ var k=decodeURIComponent(rm.getAttribute('data-cartrm')).split('|'); for(var i=CART.length-1;i>=0;i--){ if(CART[i].lg===k[0]&&CART[i].h===k[1]&&CART[i].a===k[2]&&CART[i].d===k[3]) CART.splice(i,1); } saveCart(); PLAY.msg=''; refreshPlay(); renderPanel(); updateCartBar(); return; }

@@ -92,3 +92,6 @@ Un solo riquadro «Coppe europee» (selettore Champions League / Europa League n
 
 ### Schermata biglietto
 La multipla e «Gioca questa schedina» hanno ora il layout da biglietto: carte con campionato, squadre, data, tipo di giocata e quota a destra; pannello scuro con la sola puntata (− / +) e la «Vincita possibile». Nessun saldo, perdita o altro valore. Solo denaro finto.
+
+### Tutte le partite
+Il pulsante a elenco in alto apre «Tutte le partite»: tutte le gare ancora da giocare di ogni campionato e di Champions/Europa League, raggruppate per giorno o per campionato. Si scelgono le quote a mano oppure «Compila» con Segni, Doppie o Under/Over del sito; poi «Importo e gioca» apre la multipla con la vincita possibile. Si possono mescolare giorni e campionati.
