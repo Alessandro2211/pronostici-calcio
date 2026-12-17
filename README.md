@@ -95,3 +95,6 @@ La multipla e «Gioca questa schedina» hanno ora il layout da biglietto: carte 
 
 ### Tutte le partite
 Il pulsante a elenco in alto apre «Tutte le partite»: tutte le gare ancora da giocare di ogni campionato e di Champions/Europa League, raggruppate per giorno o per campionato. Si scelgono le quote a mano oppure «Compila» con Segni, Doppie o Under/Over del sito; poi «Importo e gioca» apre la multipla con la vincita possibile. Si possono mescolare giorni e campionati.
+
+### Altre giocate nella scheda partita
+Ogni partita ha «Altre giocate»: Multigol (1-3, 1-4, 2-4, 2-5, 3-5), marcatori più probabili, cartellini medi attesi con Over/Under, calci d'angolo medi attesi con Over/Under e Handicap (±1,5). Multigol e Handicap vengono dal modello dei gol; cartellini e angoli dalle medie delle due squadre (ESPN e football-data), con la media del campionato o una media generale se mancano dati. La percentuale più alta di ogni gruppo è evidenziata e riassunta in alto.

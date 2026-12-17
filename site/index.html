@@ -364,6 +364,13 @@ footer{padding-inline:6px}
 .paybar .playsum span{color:#9fb0bb}.paybar .playsum b{color:#fff}.paybar .playsum b.winv{color:#ff8a00}
 @media (max-width:420px){.paybar .playsum{grid-template-columns:1fr}}
 
+
+.more{border-top:1px solid var(--line);padding-top:10px}
+.more summary{cursor:pointer;font-weight:700}
+.xtop{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.xh{margin:12px 0 6px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.xh b{color:var(--ink)}
+.xg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.xg .cell span{min-width:0;overflow-wrap:anywhere}
 /* tutte le partite */
 .allm{background:var(--surface);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .allm .mh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -690,15 +697,17 @@ function statList(L){
 function statRow(L,name){var s=L.tstat&&L.tstat[name]; return s&&s.n>=3?s:null;}
 // Somma, per squadra, differenza tiri in porta, differenza altri tiri e ammonizioni delle partite finite con statistiche (ESPN).
 function rebuildStats(L){
-  var names=L.teams.map(function(t){return t[0]}), agg={}, seen={};
+  var names=L.teams.map(function(t){return t[0]}), agg={}, seen={}, LG={c:0,cm:0,k:0,km:0};
   function put(hn,an,st){
     if(!hn||!an||!st||seen[hn+'|'+an]) return; seen[hn+'|'+an]=1;
     var H=agg[hn]=agg[hn]||{n:0,sot:0,sh:0,cd:0}, A=agg[an]=agg[an]||{n:0,sot:0,sh:0,cd:0};
+    if(st.hc!=null&&st.ac!=null){ H.cn=(H.cn||0)+1; A.cn=(A.cn||0)+1; H.cf=(H.cf||0)+st.hc; H.ca=(H.ca||0)+st.ac; A.cf=(A.cf||0)+st.ac; A.ca=(A.ca||0)+st.hc; LG.c+=st.hc+st.ac; LG.cm++; }
+    if(st.hy!=null&&st.ay!=null){ H.kn=(H.kn||0)+1; A.kn=(A.kn||0)+1; H.kf=(H.kf||0)+st.hy+st.hr; H.ka=(H.ka||0)+st.ay+st.ar; A.kf=(A.kf||0)+st.ay+st.ar; A.ka=(A.ka||0)+st.hy+st.hr; LG.k+=st.hy+st.hr+st.ay+st.ar; LG.km++; }
     H.n++; H.sot+=st.hst-st.ast; H.sh+=(st.hs-st.hst)-(st.as-st.ast); H.cd+=st.hy+2*st.hr;
     A.n++; A.sot+=st.ast-st.hst; A.sh+=(st.as-st.ast)-(st.hs-st.hst); A.cd+=st.ay+2*st.ar;
   }
   statList(L).forEach(function(e){ put(e.h,e.a,e.st); });
-  L.tstat=agg; L._bt=null; rebuildScorers(L);
+  L.tstat=agg; L.lgavg={c:LG.cm>=5?LG.c/LG.cm:null,k:LG.km>=5?LG.k/LG.km:null}; L._bt=null; rebuildScorers(L);
 }
 // Coppe europee: la forza di partenza di una squadra è quella che ha nel proprio campionato (se è tra i sette seguiti), meno una piccola correzione per il livello del campionato.
 var DOM_OFF={'serie-a':0,premier:0,liga:0,bundesliga:0,ligue1:-20,eredivisie:-40,primeira:-40};
@@ -761,10 +770,10 @@ function predict(L,home,away,dt){
     var p=pois(lh,i)*pois(la,j), tau=1;
     if(i===0&&j===0) tau=1-lh*la*rho; else if(i===0&&j===1) tau=1+lh*rho; else if(i===1&&j===0) tau=1+la*rho; else if(i===1&&j===1) tau=1-rho;
     grid[i][j]=p*tau; tot+=p*tau; } }
-  var p1=0,px=0,p2=0,over=0,gg=0,list=[];
+  var p1=0,px=0,p2=0,over=0,gg=0,list=[],dif={};
   for(i=0;i<N;i++) for(j=0;j<N;j++){
     var q=grid[i][j]/tot; if(i>j)p1+=q; else if(i===j)px+=q; else p2+=q;
-    if(i+j>=3) over+=q; if(i>0&&j>0) gg+=q; list.push([i,j,q]);
+    if(i+j>=3) over+=q; if(i>0&&j>0) gg+=q; list.push([i,j,q]); dif[i-j]=(dif[i-j]||0)+q;
   }
   var book=bookFor(L.oddsLg||L.id,home,away,dt), mp=[p1,px,p2], mover=over;
   if(book){ var w=MP.wb; p1=(1-w)*p1+w*book.p[0]; px=(1-w)*px+w*book.p[1]; p2=(1-w)*p2+w*book.p[2]; if(book.over!=null) over=(1-MP.wo)*over+MP.wo*book.over; }
@@ -776,7 +785,7 @@ function predict(L,home,away,dt){
   var pr=[['1',p1],['X',px],['2',p2]].sort(function(a,b){return b[1]-a[1];});
   var dset=[pr[0][0],pr[1][0]].sort().join('');
   var dbl=({'12':'12','1X':'1X','2X':'X2'})[dset], pdbl=pr[0][1]+pr[1][1];
-  return {book:book,model:mp,H:H,A:A,lh:lh,la:la,p1:p1,px:px,p2:p2,over:over,gg:gg,sign:sign,top:cons.slice(0,3),best:cons[0],modal:list[0],dbl:dbl,pdbl:pdbl,ou:ou};
+  return {book:book,model:mp,H:H,A:A,lh:lh,la:la,p1:p1,px:px,p2:p2,over:over,gg:gg,sign:sign,top:cons.slice(0,3),best:cons[0],modal:list[0],dbl:dbl,pdbl:pdbl,ou:ou,tg:tg,dif:dif};
 }
 
 function scorerProb(S,lambdaTeam,player){
@@ -879,6 +888,47 @@ function teamLine(L,n){
   return 'solo forza storica';
 }
 
+/* altre giocate: multigol, marcatori, cartellini, angoli, handicap (percentuali dal modello; angoli e cartellini dalle statistiche di partita) */
+function poisCdf(l,k){ var c=0; for(var i=0;i<=k;i++) c+=pois(l,i); return c; }
+function teamExp(L,name,own,opp,nK,defv){
+  var t=L.tstat&&L.tstat[name]; if(!t||!t[nK]||t[nK]<3) return null;
+  return [t[own]/t[nK], t[opp]/t[nK]];
+}
+function expTotal(L,hn,an,own,opp,nK,leagueAvg,dflt){
+  var h=teamExp(L,hn,own,opp,nK), a=teamExp(L,an,own,opp,nK);
+  if(!h&&!a) return {v:leagueAvg||dflt,src:leagueAvg?'media del campionato':'media generale',h:null,a:null};
+  var av=leagueAvg||dflt, hv=h?(h[0]+(a?a[1]:av/2))/2:av/2, avv=a?(a[0]+(h?h[1]:av/2))/2:av/2;
+  return {v:hv+avv,src:(h&&a)?'medie delle due squadre':'dati parziali',h:hv,a:avv};
+}
+function lineCells(title,e,dflt){
+  var f=function(x){return x.toFixed(1).replace('.',',');}, c=Math.floor(e.v), lines=[c-0.5,c+0.5,c+1.5];
+  if(e.v-c<0.5) lines=[c-1.5,c-0.5,c+0.5];
+  var cells=lines.map(function(k){var u=poisCdf(e.v,Math.floor(k)), o=1-u, ob=o>=u; return '<span class="ol">'+String(k).replace('.',',')+'</span><span class="cell'+(ob?' best':'')+'"><span>Over</span><b>'+pct(o)+'%</b></span><span class="cell'+(ob?'':' best')+'"><span>Under</span><b>'+pct(u)+'%</b></span>';}).join('');
+  return '<h5 class="xh">'+title+' medi attesi <b>'+f(e.v)+'</b>'+(e.h!=null?' ('+f(e.h)+' – '+f(e.a)+')':'')+'</h5><div class="ou">'+cells+'</div><p class="tsub" style="margin:2px 0 0">Stima da: '+e.src+'.</p>';
+}
+function extraHTML(L,m,p){
+  var out='', best=[];
+  // multigol
+  var ranges=[[1,3],[1,4],[2,4],[2,5],[3,5]], mg=ranges.map(function(r){var s=0; for(var n=r[0];n<=r[1];n++) s+=(p.tg[n]||0); return {r:r,p:s};}), bm=mg.reduce(function(a,b){return b.p>a.p?b:a;});
+  out+='<h5 class="xh">Multigol</h5><div class="xg">'+mg.map(function(x){return '<span class="cell'+(x===bm?' best':'')+'"><span>'+x.r[0]+'-'+x.r[1]+'</span><b>'+pct(x.p)+'%</b></span>';}).join('')+'</div>';
+  best.push('Multigol '+bm.r[0]+'-'+bm.r[1]+' '+pct(bm.p)+'%');
+  // marcatori
+  var sc=[]; [[p.H,p.lh],[p.A,p.la]].forEach(function(x){ (x[0].scorers||[]).forEach(function(pl){ sc.push({n:pl[0],g:pl[1],p:scorerProb(x[0],x[1],pl)}); }); });
+  sc.sort(function(a,b){return b.p-a.p;});
+  out+='<h5 class="xh">Marcatori più probabili</h5>'+(sc.length?'<div class="xg">'+sc.slice(0,4).map(function(x,i){return '<span class="cell'+(i===0?' best':'')+'"><span>'+x.n+'</span><b>'+pct(x.p)+'%</b></span>';}).join('')+'</div>':'<p class="na">Marcatori: dato non disponibile.</p>');
+  if(sc.length) best.push('Segna '+sc[0].n+' '+pct(sc[0].p)+'%');
+  // cartellini e angoli
+  var ek=expTotal(L,m[2],m[3],'kf','ka','kn',L.lgavg&&L.lgavg.k,4.4), ec=expTotal(L,m[2],m[3],'cf','ca','cn',L.lgavg&&L.lgavg.c,10);
+  out+=lineCells('Cartellini',ek)+lineCells('Calci d’angolo',ec);
+  [['Cartellini',ek],['Angoli',ec]].forEach(function(x){ var e=x[1], c=Math.floor(e.v), k=(e.v-c<0.5?c-0.5:c+0.5), u=poisCdf(e.v,Math.floor(k)); best.push(x[0]+' '+(u<0.5?'Over ':'Under ')+String(k).replace('.',',')+' '+pct(Math.max(u,1-u))+'%'); });
+  // handicap
+  function d(f){var s=0; Object.keys(p.dif).forEach(function(k){ if(f(Number(k))) s+=p.dif[k]; }); return s;}
+  var hc=[['Casa −1,5',d(function(k){return k>=2;})],['Ospite −1,5',d(function(k){return k<=-2;})],['Casa +1,5',d(function(k){return k>=-1;})],['Ospite +1,5',d(function(k){return k<=1;})]], bh=hc.reduce(function(a,b){return b[1]>a[1]?b:a;});
+  var fav=p.p1>=p.p2?0:1, bf=hc[fav];
+  out+='<h5 class="xh">Handicap</h5><div class="xg">'+hc.map(function(x){return '<span class="cell'+(x===bh?' best':'')+'"><span>'+x[0]+'</span><b>'+pct(x[1])+'%</b></span>';}).join('')+'</div><p class="tsub" style="margin:2px 0 0">Il +1,5 è quasi sempre alto: la più utile è spesso «'+bf[0]+'» ('+pct(bf[1])+'%).</p>';
+  best.push('Handicap '+bh[0]+' '+pct(bh[1])+'%');
+  return '<details class="more"><summary>Altre giocate: multigol, marcatori, cartellini, angoli, handicap</summary><div class="xtop">'+best.map(function(b){return '<span class="chip">'+b+'</span>';}).join('')+'</div>'+out+'</details>';
+}
 function matchHTML(L,m){
   var p=predict(L,m[2],m[3],m[0]), best=p.best, max=Math.max(p.p1,p.px,p.p2);
   var sign=p.sign;
@@ -925,6 +975,7 @@ function matchHTML(L,m){
    +resultHTML(L,m,p)
    +'<div class="chips"><span class="chip">Doppia <b>'+p.dbl+'</b> '+pct(p.pdbl)+'%</span><span class="chip">Fiducia <b>'+conf+'</b></span><span class="chip">Gol attesi <b>'+f1(p.lh+p.la)+'</b> ('+f1(p.lh)+' – '+f1(p.la)+')</span><span class="chip">GG <b>'+pct(p.gg)+'%</b></span><span class="chip">NG <b>'+pct(1-p.gg)+'%</b></span></div>'
    +ouHTML
+   +extraHTML(L,m,p)
    +'<details><summary>Come si arriva a questa stima</summary>'
      +'<div class="fx"><div><h4>'+m[2]+' (casa)</h4>'+factors(p.H,p.lh,'h')+'</div><div><h4>'+m[3]+' (trasferta)</h4>'+factors(p.A,p.la,'a')+'</div></div>'
      +'<p class="na" style="margin:10px 0 0;font-size:.85rem">Ammonizioni: Sofascore non le restituisce nei dati che posso leggere. I voti pesano con il voto medio di squadra e con i giocatori dal rating alto.</p>'
