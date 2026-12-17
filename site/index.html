@@ -796,7 +796,7 @@ function scorerProb(S,lambdaTeam,player){
 }
 
 /* ---------- UI ---------- */
-var state={league:'serie-a',tab:'partite',gr:'all'};
+var state={league:'serie-a',tab:'partite',gr:'all',mixMode:(function(){try{var v=localStorage.getItem('pronostici.mixmode'); return /^[adegmhkcs]$/.test(v)?v:'d';}catch(_){return 'd';}})()};
 var DESK={at:0,raw:null,matches:[]}; // risultati letti da ESPN dall'app per computer
 function $(id){return document.getElementById(id)}
 function pct(x){return Math.round(x*100)}
@@ -807,14 +807,14 @@ function fmtDay(d){if(d==='W')return 'Weekend 9–11 ottobre · orari da definir
 /* ---------- CAMPIONATO "MISTE": le 10 doppie più sicure di tutti i campionati ---------- */
 // Si presenta come un campionato in più: le dieci partite non ancora iniziate, di qualunque campionato, con la doppia chance più probabile.
 function mixLeague(){
-  var pool=[]; LEAGUES.forEach(function(L){ if(L.uefa) return; L.matches.forEach(function(m){ if(m[4]) return; pool.push({L:L,m:m,pd:predict(L,m[2],m[3],m[0]).pdbl}); }); });
+  var all_=state.mixMode!=='d', pool=[]; LEAGUES.forEach(function(L){ if(L.uefa) return; L.matches.forEach(function(m){ if(m[4]) return; var pr=predict(L,m[2],m[3],m[0]); if(all_){ var b=bestAnyPick(L,m,pr,state.mixMode); if(!b) return; pool.push({L:L,m:m,pd:b.p,pick:b.k}); } else pool.push({L:L,m:m,pd:pr.pdbl}); }); });
   var top=pool.sort(function(a,b){return b.pd-a.pd}).slice(0,10);
   var all=top.reduce(function(a,x){return a*x.pd},1);
   top.sort(function(a,b){return (a.m[0]+(a.m[1]||'')).localeCompare(b.m[0]+(b.m[1]||''));});
   var ms=top.map(function(x){return x.m;});
   var dates=ms.length?(ms[0][0].slice(8)+'/'+ms[0][0].slice(5,7)+(ms[0][0]!==ms[ms.length-1][0]?' – '+ms[ms.length-1][0].slice(8)+'/'+ms[ms.length-1][0].slice(5,7):'')):'';
   return {id:'mix',name:'Miste',country:'Squadre di tutti i campionati',round:0,dates:dates,items:top,matches:ms,teams:[],
-    note:ms.length?'Le 10 doppie chance più probabili tra le partite non ancora iniziate di tutti i campionati. Probabilità che siano tutte giuste: '+fmtP(all)+' (stima, partite considerate indipendenti).':'Non ci sono partite ancora da giocare nelle giornate caricate.'};
+    note:ms.length?(all_?'Le 10 giocate più probabili tra le partite non ancora iniziate di tutti i campionati ('+(MIXCATS.filter(function(x){return x[0]===state.mixMode;})[0]||['','tra tutte'])[1].toLowerCase()+'): per ogni partita la migliore tra esiti, doppie, gol, multigol, handicap, cartellini, angoli e marcatori; gli handicap +1,5 sono esclusi perché quasi sempre banali. Probabilità che siano tutte giuste: '+fmtP(all)+' (stima, partite considerate indipendenti).':'Le 10 doppie chance più probabili tra le partite non ancora iniziate di tutti i campionati. Probabilità che siano tutte giuste: '+fmtP(all)+' (stima, partite considerate indipendenti).'):'Non ci sono partite ancora da giocare nelle giornate caricate.'};
 }
 function cur(){ if(state.league==='mix') return mixLeague(); return LEAGUES.filter(function(l){return l.id===state.league})[0]}
 function f1(x){return x.toFixed(1)}
@@ -906,6 +906,29 @@ function lineCells(title,e,dflt){
   var cells=lines.map(function(k){var u=poisCdf(e.v,Math.floor(k)), o=1-u, ob=o>=u; return '<span class="ol">'+String(k).replace('.',',')+'</span><span class="cell'+(ob?' best':'')+'"><span>Over</span><b>'+pct(o)+'%</b></span><span class="cell'+(ob?'':' best')+'"><span>Under</span><b>'+pct(u)+'%</b></span>';}).join('');
   return '<h5 class="xh">'+title+' medi attesi <b>'+f(e.v)+'</b>'+(e.h!=null?' ('+f(e.h)+' – '+f(e.a)+')':'')+'</h5><div class="ou">'+cells+'</div><p class="tsub" style="margin:2px 0 0">Stima da: '+e.src+'.</p>';
 }
+// tutte le giocate extra con la loro probabilità (stesse stime di «Altre giocate»)
+function cardLines(e){ var c=Math.floor(e.v); return e.v-c<0.5?[c-1.5,c-0.5,c+0.5]:[c-0.5,c+0.5,c+1.5]; }
+function extraCands(L,m,p){
+  var out=[], ek=expTotal(L,m[2],m[3],'kf','ka','kn',L.lgavg&&L.lgavg.k,4.4), ec=expTotal(L,m[2],m[3],'cf','ca','cn',L.lgavg&&L.lgavg.c,10);
+  [[1,3],[1,4],[2,4],[2,5],[3,5]].forEach(function(r){var t=0; for(var n=r[0];n<=r[1];n++) t+=(p.tg[n]||0); out.push({k:'M'+r[0]+'-'+r[1],p:t});});
+  function d(f){var t=0; Object.keys(p.dif).forEach(function(k){ if(f(Number(k))) t+=p.dif[k]; }); return t;}
+  out.push({k:'Hh-1.5',p:d(function(k){return k>=2;})},{k:'Ha-1.5',p:d(function(k){return k<=-2;})},{k:'Hh+1.5',p:d(function(k){return k>=-1;}),triv:1},{k:'Ha+1.5',p:d(function(k){return k<=1;}),triv:1});
+  [['K',ek],['C',ec]].forEach(function(x){ cardLines(x[1]).forEach(function(k){ var u=poisCdf(x[1].v,Math.floor(k)); out.push({k:x[0]+'O'+k.toFixed(1),p:1-u},{k:x[0]+'U'+k.toFixed(1),p:u}); }); });
+  [[p.H,p.lh],[p.A,p.la]].forEach(function(x){ (x[0].scorers||[]).forEach(function(pl){ out.push({k:'S:'+pl[0],p:scorerProb(x[0],x[1],pl)}); }); });
+  return out;
+}
+function isExtraPick(k){ return /^(M\d|H[ha][-+]|[KC][OU]\d|S:)/.test(k); }
+function extraProb(L,m,k){ if(!isExtraPick(k)) return null; var p=predict(L,m[2],m[3],m[0]), c=extraCands(L,m,p).filter(function(x){return x.k===k;})[0]; return c?c.p:0.5; }
+// la giocata più probabile della partita tra tutte (esclusi gli handicap +1,5, quasi sempre banali)
+function pickCat(k){ if(k==='1'||k==='X'||k==='2') return 'e'; if(/^(1X|X2|12)$/.test(k)) return 'd'; if(/^(GG|NG|[OU]\d)/.test(k)) return 'g'; if(k.charAt(0)==='M') return 'm'; if(k.charAt(0)==='H') return 'h'; if(k.charAt(0)==='K') return 'k'; if(k.charAt(0)==='C') return 'c'; return 's'; }
+var MIXCATS=[['d','Doppie'],['a','Tutte le giocate'],['e','Esiti 1X2'],['g','Gol'],['m','Multigol'],['h','Handicap'],['k','Cartellini'],['c','Angoli'],['s','Marcatori']];
+function bestAnyPick(L,m,p,cat){
+  var c=[['1',p.p1],['X',p.px],['2',p.p2],['1X',p.p1+p.px],['X2',p.px+p.p2],['12',p.p1+p.p2],['GG',p.gg],['NG',1-p.gg]].map(function(x){return {k:x[0],p:x[1]};});
+  p.ou.forEach(function(o){ c.push({k:'O'+o.line.toFixed(1),p:o.over},{k:'U'+o.line.toFixed(1),p:o.under}); });
+  extraCands(L,m,p).forEach(function(x){ if(!x.triv) c.push(x); });
+  if(cat&&cat!=='a') c=c.filter(function(x){return pickCat(x.k)===cat;});
+  return c.length?c.reduce(function(a,b){return b.p>a.p?b:a;}):null;
+}
 function extraHTML(L,m,p){
   var out='', best=[];
   // multigol
@@ -988,7 +1011,7 @@ function partiteHTML(L){
   if(L.id==='mix'){
     if(!L.items.length) return '<div class="empty">Non ci sono partite ancora da giocare nelle giornate caricate.</div>';
     var dd={}, ord=[]; L.items.forEach(function(x){ if(!dd[x.m[0]]){dd[x.m[0]]=[];ord.push(x.m[0]);} dd[x.m[0]].push(x); });
-    return ord.map(function(d){ return '<div class="day">'+fmtDay(d)+'</div><div class="list">'+dd[d].map(function(x){return '<div><div class="tsub" style="margin:0 4px 4px"><b>'+x.L.name+'</b></div>'+matchHTML(x.L,x.m)+'</div>';}).join('')+'</div>'; }).join('');
+    return ord.map(function(d){ return '<div class="day">'+fmtDay(d)+'</div><div class="list">'+dd[d].map(function(x){return '<div><div class="tsub" style="margin:0 4px 4px"><b>'+x.L.name+'</b>'+(x.pick?' · giocata scelta: <b>'+pickLabel(x.pick)+'</b> '+pct(x.pd)+'%':'')+'</div>'+matchHTML(x.L,x.m)+'</div>';}).join('')+'</div>'; }).join('');
   }
   if(!L.matches.length) return '<div class="empty">Le partite di questo campionato non sono ancora state caricate. Dimmi quali dati usare e le aggiungo.</div>';
   var days={}, order=[];
@@ -1200,6 +1223,7 @@ function renderPanel(){
   if(L.uefa&&state.tab==='voti') state.tab='partite';
   if(L.id==='mix'&&state.tab!=='metodo') state.tab='partite';
   var rounds=L.id==='mix'?'<button class="rbtn" aria-pressed="true">Prossime partite · '+L.dates+'</button><button class="rbtn" data-slip="mix">Gioca le Miste</button>'
+    +'</div><div class="chiprow" role="group" aria-label="Tipo di giocata">'+MIXCATS.map(function(x){return '<button class="rbtn" type="button" data-mixmode="'+x[0]+'" aria-pressed="'+(state.mixMode===x[0])+'">'+x[1]+'</button>';}).join('')
     :'<button class="rbtn" aria-pressed="true">Giornata '+L.round+' · '+L.dates+'</button>'
     +'<button class="rbtn" disabled title="Non ancora caricata">Giornata '+(L.round+1)+'</button>'+'<button class="rbtn" data-slip="'+L.id+'">Schedina</button>';
   var body = state.tab==='partite'?partiteHTML(L):state.tab==='giocate'?giocateHTML(L):state.tab==='classifica'?classificaHTML(L):state.tab==='marcatori'?marcatoriHTML(L):state.tab==='voti'?votiHTML(L):metodoHTML();
@@ -1274,6 +1298,10 @@ function eur(x){return x.toLocaleString('it-IT',{style:'currency',currency:'EUR'
 function qfmt(q){return q.toFixed(2).replace('.',',');}
 function whenOf(l){return slipWhen([l.d,l.t,null,null,null]);}
 function pickLabel(k){
+  if(k.indexOf('S:')===0) return 'Segna '+k.slice(2);
+  if(/^M\d/.test(k)) return 'Multigol '+k.slice(1);
+  if(/^H[ha]/.test(k)) return 'Handicap '+(k.charAt(1)==='h'?'Casa':'Ospite')+' '+k.slice(2).replace('-','−').replace('.',',');
+  if(/^[KC][OU]\d/.test(k)) return (k.charAt(0)==='K'?'Cartellini ':'Angoli ')+(k.charAt(1)==='O'?'Over ':'Under ')+k.slice(2).replace('.',',');
   if(k==='1'||k==='X'||k==='2') return 'Segno '+k;
   if(k==='1X'||k==='X2'||k==='12') return 'Doppia '+k;
   if(k==='GG') return 'Goal (GG)'; if(k==='NG') return 'No goal (NG)';
@@ -1284,6 +1312,8 @@ function pickOK(k,sc){
   if(k==='1'||k==='X'||k==='2') return o===k;
   if(k==='1X'||k==='X2'||k==='12') return k.indexOf(o)>=0;
   if(k==='GG') return sc.h>0&&sc.a>0; if(k==='NG') return !(sc.h>0&&sc.a>0);
+  if(/^M\d/.test(k)){ var r=k.slice(1).split('-'); return g>=+r[0]&&g<=+r[1]; }
+  if(/^H[ha]/.test(k)){ var mg=k.charAt(1)==='h'?sc.h-sc.a:sc.a-sc.h; return mg+(+k.slice(2))>0; }
   return k.charAt(0)==='O'?g>+k.slice(1):g<+k.slice(1);
 }
 // schedine salvate con la versione precedente: mk s/d/o con pick over/under + linea
@@ -1322,6 +1352,7 @@ function marketOdds(L,m,k,book){
   }
   if(q!=null) return {q:Math.max(1.01,r2(q)),s:(k==='1'||k==='X'||k==='2')?'b':'c'};
   if(ou&&(k==='O2.5'||k==='U2.5')) return {q:r2(k==='O2.5'?ou[0]:ou[1]),s:'b'};
+  var xp=extraProb(L,m,k); if(xp!=null) return {q:Math.max(1.05,r2(SIM_MARGIN/Math.max(xp,0.01))),s:'m'};
   var p=predict(L,m[2],m[3],m[0]);
   return {q:Math.max(1.05,r2(SIM_MARGIN/Math.max(modelProb(p,k),0.01))),s:'m'};
 }
@@ -1352,7 +1383,7 @@ function pruneCart(){
 }
 function playEntries(){
   if(PLAY.src==='cart') return cartEntries();
-  if(PLAY.src==='mix') return mixLeague().items.map(function(x){return {L:x.L,m:x.m};});
+  if(PLAY.src==='mix') return mixLeague().items.map(function(x){return {L:x.L,m:x.m,pick:x.pick};});
   var L=LEAGUES.filter(function(l){return l.id===PLAY.src})[0]; return L?L.matches.map(function(m){return {L:L,m:m};}):[];
 }
 function playName(){ if(PLAY.src==='cart') return {name:'Multipla',round:0}; if(PLAY.src==='mix') return {name:'Miste',round:0}; var L=LEAGUES.filter(function(l){return l.id===PLAY.src})[0]; return {name:L?L.name:'',round:L?L.round:0}; }
@@ -1371,9 +1402,27 @@ function legScore(l){
   }
   return found;
 }
+function legEntry(l){
+  var L=LEAGUES.filter(function(x){return x.id===l.lg;})[0]; if(!L) return null;
+  var names=L.teams.map(function(t){return t[0]}), found=null;
+  histEntries(L).forEach(function(e){
+    if(NameMatch.matchTeam(e.home,names)!==l.h||NameMatch.matchTeam(e.away,names)!==l.a) return;
+    if(l.d==='W'||Math.abs(Date.parse(e.utc)-Date.parse(l.d+'T12:00:00Z'))<=2*86400000) found=e;
+  });
+  return found;
+}
 function legState(l){
   var sc=legScore(l); if(!sc) return {st:'wait'};
-  var ok=pickOK(legPick(l),sc);
+  var pk=legPick(l);
+  if(/^([KC][OU]\d|S:)/.test(pk)){
+    if(sc.st!=='FT') return {st:'wait'};
+    var e=legEntry(l); if(!e) return {st:'wait'};
+    var ok2;
+    if(pk.indexOf('S:')===0){ if(!(e.g&&e.g.length)&&sc.h+sc.a>0) return {st:'wait'}; var nm=simple(pk.slice(2)), sur=nm.split(' ').pop(); ok2=(e.g||[]).some(function(g){var q=simple(g[0]); return q===nm||q.split(' ').pop()===sur;}); }
+    else{ if(!e.st) return {st:'wait'}; var st=e.st, tot=pk.charAt(0)==='K'?(st.hy+st.ay+st.hr+st.ar):(st.hc+st.ac), line=+pk.slice(2); ok2=pk.charAt(1)==='O'?tot>line:tot<line; }
+    return {st:ok2?'ok':'ko',sc:sc};
+  }
+  var ok=pickOK(pk,sc);
   if(sc.st==='FT') return {st:ok?'ok':'ko',sc:sc};
   return {st:'live',ev:ok?'on':'off',sc:sc};
 }
@@ -1395,12 +1444,18 @@ function bookSelect(){
   return '<label class="booksel">Quote da <select id="booksel">'+bs.map(function(c){return '<option value="'+c+'"'+(c===BOOK?' selected':'')+'>'+(BKN[c]||c)+'</option>';}).join('')+'</select></label>';
 }
 function mktTitle(k){
+  if(k.indexOf('S:')===0) return 'MARCATORE';
+  if(/^M\d/.test(k)) return 'MULTIGOL';
+  if(/^H[ha]/.test(k)) return 'HANDICAP';
+  if(/^K[OU]/.test(k)) return 'CARTELLINI';
+  if(/^C[OU]/.test(k)) return 'CALCI D’ANGOLO';
   if(k==='1'||k==='X'||k==='2') return 'ESITO FINALE 1X2';
   if(k==='1X'||k==='X2'||k==='12') return 'DOPPIA CHANCE';
   if(k==='GG'||k==='NG') return 'GOAL / NO GOAL';
   return 'UNDER / OVER '+k.slice(1).replace('.',',');
 }
 function pickShort(k){
+  if(isExtraPick(k)) return pickLabel(k).replace(/^(Multigol|Handicap|Cartellini|Angoli|Segna) /,'');
   if(k==='GG') return 'Goal'; if(k==='NG') return 'No goal';
   if(k.charAt(0)==='O') return 'Over'; if(k.charAt(0)==='U') return 'Under';
   return k;
@@ -1421,7 +1476,7 @@ function playHTML(){
   var win=n?eur(r2(q*(PLAY.stake||0))):'–';
   return '<div class="play"><div class="phead"><h4>'+(cart?'Biglietto':'Gioca questa schedina')+'</h4></div>'
    +bookSelect()
-   +(cart?'':'<div class="seg" role="radiogroup" aria-label="Tipo di giocata">'+['s','d','o'].map(function(k){return '<button type="button" role="radio" aria-checked="'+(PLAY.market===k)+'" data-mk="'+k+'">'+MKT[k]+'</button>';}).join('')+'</div>')
+   +((cart||(PLAY.src==='mix'&&state.mixMode!=='d'))?'':'<div class="seg" role="radiogroup" aria-label="Tipo di giocata">'+['s','d','o'].map(function(k){return '<button type="button" role="radio" aria-checked="'+(PLAY.market===k)+'" data-mk="'+k+'">'+MKT[k]+'</button>';}).join('')+'</div>')
    +(rows?'<ul class="legs">'+rows+'</ul>':'<p class="tsub">'+(cart?'La multipla è vuota. Apri «Simula» in una partita e tocca le quote che vuoi aggiungere, anche di campionati diversi.':'Non ci sono partite caricate in questa giornata.')+'</p>')
    +(est?'<p class="tsub" style="margin:0">* Quota stimata dal modello con margine del 7%: i bookmaker non la danno per questa partita o giocata.</p>':'')
    +'<div class="paybar">'
@@ -1459,7 +1514,7 @@ function placeBet(){
 }
 function mixSlipHTML(){
   PLAY.src='mix';
-  return '<div class="shead"><div><span class="kicker">Le 10 doppie più sicure</span><h3 id="slipTitle">Miste</h3></div><button class="rbtn" id="slipClose" data-close="1">Chiudi</button></div>'
+  return '<div class="shead"><div><span class="kicker">'+(state.mixMode!=='d'?'Le 10 giocate più probabili':'Le 10 doppie più sicure')+'</span><h3 id="slipTitle">Miste</h3></div><button class="rbtn" id="slipClose" data-close="1">Chiudi</button></div>'
    +'<div id="playbox">'+playHTML()+'</div>'
    +'<p class="tsub" style="margin:0">Stime statistiche, non garantiscono nessun esito. Il gioco è vietato ai minori e può causare dipendenza patologica.</p>';
 }
@@ -1618,6 +1673,7 @@ document.addEventListener('click',function(e){
   var t=e.target;
   if(t.closest('#allbtn')){ openAll(); return; }
   if(t.id==='all'||t.closest('[data-close-all]')){ closeAll(); return; }
+  var mm=t.closest('[data-mixmode]'); if(mm){ state.mixMode=mm.getAttribute('data-mixmode'); try{localStorage.setItem('pronostici.mixmode',state.mixMode);}catch(_){} PLAY.off={}; render(); renderSlip(); return; }
   var am=t.closest('[data-allmode]'); if(am){ ALL.mode=am.getAttribute('data-allmode'); renderAll(); return; }
   var ad=t.closest('[data-allday]'); if(ad){ ALL.day=ad.getAttribute('data-allday'); renderAll(); return; }
   var al=t.closest('[data-alllg]'); if(al){ ALL.lg=al.getAttribute('data-alllg'); renderAll(); return; }
